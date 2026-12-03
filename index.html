@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Fuso Horário</title>
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+<main>
+<h1>Relógio Mundial</h1>
+<p class="subtitulo">Horário atual em diferentes fusos</p>
+<section id="relogios" class="grade"></section>
+</main>
+<script type="module">
+   import { TZDate } from "https://esm.sh/@date-fns/tz";
+   import { format } from "https://esm.sh/date-fns";
+   import { ptBR } from "https://esm.sh/date-fns/locale";
+   const cidades = [
+     { nome: "São Paulo", fuso: "America/Sao_Paulo" },
+     { nome: "Nova York", fuso: "America/New_York" },
+     { nome: "Londres", fuso: "Europe/London" },
+     { nome: "Tóquio", fuso: "Asia/Tokyo" },
+   ];
+   const container = document.getElementById("relogios");
+   // Cria os cartões uma única vez
+   cidades.forEach((cidade, i) => {
+     const card = document.createElement("article");
+     card.className = "card";
+card.id = `card-${i}`;
+     // 12 marcações do relógio
+     let marcas = "";
+     for (let k = 0; k < 12; k++) {
+       marcas += `<div class="marca ${k % 3 === 0 ? "forte" : ""}"
+                       style="transform: rotate(${k * 30}deg)"></div>`;
+     }
+     card.innerHTML = `
+<h2>${cidade.nome} <span class="icone" id="icone-${i}"></span></h2>
+<div class="relogio">
+         ${marcas}
+<div class="ponteiro p-hora" id="ph-${i}"></div>
+<div class="ponteiro p-min" id="pm-${i}"></div>
+<div class="ponteiro p-seg" id="ps-${i}"></div>
+<div class="centro"></div>
+</div>
+<div class="hora" id="hora-${i}">--:--:--</div>
+<div class="data" id="data-${i}"></div>
+<div class="gmt" id="gmt-${i}"></div>
+     `;
+     container.appendChild(card);
+   });
+   // Atualiza ponteiros e textos
+   function atualizar() {
+     const agora = new Date();
+     cidades.forEach((cidade, i) => {
+       const d = new TZDate(agora, cidade.fuso);
+       const h = d.getHours();
+       const m = d.getMinutes();
+       const s = d.getSeconds();
+       // Ângulos dos ponteiros
+       const angSeg = s * 6;
+       const angMin = m * 6 + s * 0.1;
+       const angHora = (h % 12) * 30 + m * 0.5;
+       document.getElementById(`ps-${i}`).style.transform = `rotate(${angSeg}deg)`;
+       document.getElementById(`pm-${i}`).style.transform = `rotate(${angMin}deg)`;
+       document.getElementById(`ph-${i}`).style.transform = `rotate(${angHora}deg)`;
+       // Textos
+       document.getElementById(`hora-${i}`).textContent = format(d, "HH:mm:ss");
+       document.getElementById(`data-${i}`).textContent =
+         format(d, "EEEE, dd 'de' MMMM", { locale: ptBR });
+       document.getElementById(`gmt-${i}`).textContent = format(d, "'GMT'xxx");
+       // Dia ou noite (6h às 18h = dia)
+       const dia = h >= 6 && h < 18;
+       document.getElementById(`card-${i}`).classList.toggle("noite", !dia);
+       document.getElementById(`icone-${i}`).textContent = dia ? "☀️" : "🌙";
+     });
+   }
+   atualizar();
+   setInterval(atualizar, 1000);
+</script>
+</body>
+</html>
